@@ -237,37 +237,42 @@ function merge3(B,L,R){
     if(v) M.hold[k]=v});
   ["theme","catchUp1"].forEach(function(k){M[k]=same3(L[k],B[k])?R[k]:L[k]});
   return M}
+/* offline copy: each person's unsent changes are kept on this device and merged when the connection returns */
+var OFF=!!realdb,LK="tb.off."+PID+".",restored=false;
+function keepOff(){if(!OFF) return;try{localStorage.setItem(LK+"state",JSON.stringify(state))}catch(e){}}
+function cleanOff(){if(!OFF) return;keepOff();try{localStorage.removeItem(LK+"dirty")}catch(e){}}
 function save(){
   if(undoSnap&&!inUndoOp&&!undoing) hideUndo();
   pruneQuick();catchUpUntil();
   changeBackup();
   if(mode==="local"){writeLocal();return}
   if(mode!=="account") return;
-  if(!window.__sa&&!synced) return;
-  if(window.__sa){try{localStorage.setItem("tb.tickly-state",JSON.stringify(state));localStorage.setItem("tb.tickly-dirty","1")}catch(e){}}
+  if(!synced&&!restored) return;
+  if(OFF){keepOff();try{localStorage.setItem(LK+"dirty","1")}catch(e){}}
   dirty=true;
   clearTimeout(saveTimer);
   saveTimer=setTimeout(flush,350);
 }
 var flushing=false, base=null, retryT=null;
-function setBase(o){base=clone(o);if(window.__sa){try{localStorage.setItem("tb.tickly-base",JSON.stringify(base))}catch(e){}}}
+function setBase(o){base=clone(o);if(OFF){try{localStorage.setItem(LK+"base",JSON.stringify(base))}catch(e){}}}
 function setOffline(v){var t=$("offTag");if(t) t.hidden=!v}
 function scheduleRetry(){clearTimeout(retryT);retryT=setTimeout(function(){if(dirty) flush()},15000)}
 function flush(){
-  if(!dirty||!docRef||flushing) return;
+  if(!dirty||!docRef||flushing||(OFF&&!navigator.onLine)) return;
   flushing=true;dirty=false;
   var local=clone(state),b0=base||normalize(null);
   docRef.get().then(function(s){
     var m=normalize(merge3(b0,normalize(clone(local)),normalize(s.exists?clone(s.data()):null)));
-    return docRef.set(m).then(function(){flushing=false;setBase(m);if(dirty){state=normalize(merge3(local,state,clone(m)));flush();return}state=m;bg()});
+    return docRef.set(m).then(function(){flushing=false;setBase(m);if(dirty){state=normalize(merge3(local,state,clone(m)));keepOff();flush();return}state=m;cleanOff();bg()});
   }).catch(function(){flushing=false;dirty=true;showSaveError();scheduleRetry()});
 }
 function showSaveError(){var n=$("storageNote");n.textContent="Couldn’t save that change to your account. Check your connection; the next change will try again.";n.hidden=false}
 
 function start(){
   render();
-  if(window.__sa){var ls=null;try{ls=JSON.parse(localStorage.getItem("tb.tickly-state")||"null")}catch(e){}
-    if(ls&&Array.isArray(ls.tasks)){state=normalize(ls);mode="account";ensureReminders();try{base=JSON.parse(localStorage.getItem("tb.tickly-base")||"null")}catch(e){}if(base) base=normalize(base);try{if(localStorage.getItem("tb.tickly-dirty")==="1") dirty=true}catch(e){}render()}}
+  if(OFF){var ls=null;try{ls=JSON.parse(localStorage.getItem(LK+"state")||"null")}catch(e){}
+    if(ls&&Array.isArray(ls.tasks)){state=normalize(ls);mode="account";ensureReminders();try{base=JSON.parse(localStorage.getItem(LK+"base")||"null")}catch(e){}if(base) base=normalize(base);try{if(localStorage.getItem(LK+"dirty")==="1") dirty=true}catch(e){}restored=true;render()}
+    window.addEventListener("online",function(){if(dirty) flush()});setInterval(function(){if(dirty&&!flushing&&navigator.onLine) flush()},5000)}
   var c=FAKE;
   Promise.all([c.use("db"),c.use("user")]).then(function(res){
     var db=res[0], user=res[1];
@@ -286,9 +291,9 @@ function start(){
         if(!first && (snap.metadata.hasPendingWrites || dirty || flushing)) return;
         var firstNow=first;first=false;
         mode="account";
-        if(window.__sa&&firstNow&&dirty){if(!base) setBase(normalize(snap.exists?clone(snap.data()):null));flush();return}
+        if(OFF&&firstNow&&dirty){if(!base) setBase(normalize(snap.exists?clone(snap.data()):null));flush();return}
         state=normalize(snap.exists?clone(snap.data()):null);
-        setBase(state);if(window.__sa){try{localStorage.setItem("tb.tickly-state",JSON.stringify(state));localStorage.removeItem("tb.tickly-dirty")}catch(e){}}
+        setBase(state);cleanOff();
         ensureReminders();
         if(!snap.metadata.fromCache&&state.tasks.length){try{localStorage.setItem("tb.daily-checklist-lastgood."+PID,JSON.stringify({at:new Date().toISOString(),state:state}))}catch(e){}}
         bg();
@@ -2231,7 +2236,7 @@ function formDefaults(){if(!$("fFor")) return;foreign=null;fillSel($("fFrom"),PI
 function formEditing(x){if(!$("fFor")) return;var to=foreign?foreign.pid:PID;fillSel($("fFrom"),x.from||PID);fillSel($("fFor"),to);$("fFor").disabled=true;if(foreign) sections(to,x.section);labels()}
 function newId(){return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function toast(m){hideUndo();$("undoMsg").textContent=m;$("undoBtn").hidden=true;$("undoBar").hidden=false;setTimeout(function(){$("undoBar").hidden=true;$("undoBtn").hidden=false},4000)}
-function give(to,t){ctx.update(to,function(d){if(d.lists&&d.lists[0]) t.list=d.lists[0].id;d.tasks.push(t)}).then(function(){toast("Given to "+nameOf(to)+".")}).catch(function(){toast("\u201c"+t.name+"\u201d didn\u2019t send. Add it again.")})}
+function give(to,t){var later="Saved. It goes to "+nameOf(to)+" when you\u2019re back online.";if(!navigator.onLine){ctx.send(to,t).catch(function(){});toast(later);return}ctx.send(to,t).then(function(){toast("Given to "+nameOf(to)+".")}).catch(function(){toast(later)})}
 function changeForeign(f,fields){setTimeout(function(){if(editing){window.__discardOk=1;$("editBtn").click();window.__discardOk=0}},400);ctx.update(f.pid,function(d){var x=d.tasks.find(function(z){return z.id===f.task.id});if(!x) return;var st=JSON.stringify(x.steps||[]);Object.assign(x,fields);if(fields.rule.type!=="until") delete x.doneOn;if(JSON.stringify(fields.steps)!==st&&d.stepTicks&&d.stepTicks.map) delete d.stepTicks.map[x.id]}).then(function(){toast("Saved on "+nameOf(f.pid)+"\u2019s list.")}).catch(function(){toast("That change didn\u2019t save.")})}
 function editForeign(pid,task){
   if(!editing) $("editBtn").click();
@@ -2428,10 +2433,59 @@ sr.innerHTML="<style>"+CSS+SHELLCSS+"</style><div class='tk-body'><div class='sh
  "<div class='note' hidden></div>"+
  "<section class='who' hidden><h1>Who are you?</h1><p>Pick your name. You only do this once on this device.</p><div class='names'></div><button type='button' class='nolist'>I\u2019m not on the list</button><form class='addme' hidden><input class='in' maxlength='60' placeholder='Your name' aria-label='Your name'><button class='btn primary' type='submit'>Add me</button></form></section>"+
  "<section class='who lock' hidden><h1></h1><p>This list has a PIN.</p><form class='unlock'><input class='in' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='4-digit PIN' aria-label='PIN'><button class='btn primary' type='submit'>Open</button><p class='renerr lockerr' hidden></p></form><form class='recover' hidden><p class='question'></p><input class='in rans' maxlength='80' autocomplete='off' placeholder='Your answer' aria-label='Your answer'><input class='in rnew' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='New 4-digit PIN' aria-label='New PIN'><input class='in rrep' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Repeat PIN' aria-label='Repeat new PIN'><button class='btn primary' type='submit'>Save new PIN</button><p class='renerr recerr' hidden></p></form><p class='askfel' hidden>Ask Fel to reset your PIN.</p><button type='button' class='nolist forgot'>Forgot PIN?</button><button type='button' class='nolist back'>Not you? Pick another name</button></section>"+
- "<header class='hd' hidden><h1></h1><button type='button' class='gear' aria-label='Settings' aria-expanded='false'>\u2699\uFE0E</button><div class='menu' hidden><span>Appearance</span><div class='themes'><button type='button' data-t='auto'>Auto</button><button type='button' data-t='light'>Light</button><button type='button' data-t='dark'>Dark</button><button type='button' data-t='pink'>Pink</button></div><button type='button' class='rename'>Edit name spelling</button><form class='renform' hidden><input class='in' maxlength='60' aria-label='Your name'><button class='btn primary' type='submit'>Save</button><p class='renerr' hidden></p></form><button type='button' class='pinbtn'>PIN lock: off</button><form class='pinform' hidden><input class='in pincur' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Current PIN' aria-label='Current PIN'><input class='in pinnew' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='New 4-digit PIN' aria-label='New PIN'><input class='in pinrep' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Repeat PIN' aria-label='Repeat PIN'><input class='in pinq' maxlength='80' autocomplete='off' placeholder='Your own security question' aria-label='Security question'><input class='in pina' maxlength='80' autocomplete='off' placeholder='Answer' aria-label='Answer'><button class='btn primary' type='submit'></button><p class='renerr pinerr' hidden></p></form><button type='button' class='backups'>Backups and export</button><button type='button' class='change'>Change user</button></div></header>"+
+ "<header class='hd' hidden><h1></h1><span class='net' hidden></span><button type='button' class='gear' aria-label='Settings' aria-expanded='false'>\u2699\uFE0E</button><div class='menu' hidden><span>Appearance</span><div class='themes'><button type='button' data-t='auto'>Auto</button><button type='button' data-t='light'>Light</button><button type='button' data-t='dark'>Dark</button><button type='button' data-t='pink'>Pink</button></div><button type='button' class='rename'>Edit name spelling</button><form class='renform' hidden><input class='in' maxlength='60' aria-label='Your name'><button class='btn primary' type='submit'>Save</button><p class='renerr' hidden></p></form><button type='button' class='pinbtn'>PIN lock: off</button><form class='pinform' hidden><input class='in pincur' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Current PIN' aria-label='Current PIN'><input class='in pinnew' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='New 4-digit PIN' aria-label='New PIN'><input class='in pinrep' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Repeat PIN' aria-label='Repeat PIN'><input class='in pinq' maxlength='80' autocomplete='off' placeholder='Your own security question' aria-label='Security question'><input class='in pina' maxlength='80' autocomplete='off' placeholder='Answer' aria-label='Answer'><button class='btn primary' type='submit'></button><p class='renerr pinerr' hidden></p></form><button type='button' class='backups'>Backups and export</button><button type='button' class='change'>Change user</button><div class='verrow'><span class='ver'></span> <button type='button' class='updcheck'>Check for updates</button><p class='updmsg' hidden></p></div></div></header>"+
  "<nav class='modes' hidden><button type='button' data-v='mine'>My tasks</button><button type='button' data-v='team'>Team</button></nav><div class='all'></div></div>"+
  "<dialog class='blk'><form method='dialog'><h3>Who is blocking this?</h3><p></p><label>Waiting on<select class='in'></select></label><label>What do you need? (optional)<textarea class='in' maxlength='500'></textarea></label><div class='acts'><button class='btn' value='cancel' type='button' data-a='no'>Cancel</button><button class='btn' type='button' data-a='clear'>Unblock</button><button class='btn primary' type='button' data-a='ok'>Mark blocked</button></div></form></dialog></div>";
 var $=function(q){return sr.querySelector(q)};
+var XS=document.createElement("style");XS.textContent=".net{font-size:12px;line-height:1;padding:6px 10px;border-radius:12px;white-space:nowrap;background:#F6E2B8;color:#5A3B00}.net.ok{background:#D6EDC4;color:#1F4A0C}.net[hidden],.updmsg[hidden]{display:none}.menu{max-height:calc(100vh - 90px);overflow:auto}.menu .updmsg{margin:6px 0 0;font-size:13px}.verrow{border-top:1px solid var(--line);padding-top:8px;font-size:12px;text-align:center}.menu .verrow .updcheck{border:0;background:none;padding:4px;width:auto;text-decoration:underline;color:inherit;font-size:12px}.updated{position:fixed;left:12px;right:12px;bottom:56px;max-width:360px;margin:0 auto;z-index:999;background:#1F4A0C;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui,sans-serif;text-align:center}";sr.appendChild(XS);
+(function(){
+  var net=$(".net"),was=false,okT=null;
+  function pending(){try{if(outbox().length) return true;return Object.keys(localStorage).some(function(k){return /^tb\.off\..*\.dirty$/.test(k)})}catch(e){return false}}
+  function tick(){
+    if(!navigator.onLine){was=true;clearTimeout(okT);okT=null;net.className="net";net.textContent="Offline, will sync";net.hidden=false;return}
+    if(!was){net.hidden=true;return}
+    if(pending()){net.className="net";net.textContent="Syncing\u2026";net.hidden=false;return}
+    if(!okT){net.className="net ok";net.textContent="Synced";net.hidden=false;okT=setTimeout(function(){was=false;okT=null;net.hidden=true},3000)}
+  }
+  window.addEventListener("online",tick);window.addEventListener("offline",tick);setInterval(tick,1000);tick();
+  /* the board updates itself: unsent work goes up first, and it never reloads while someone is busy */
+  var cur=window.TB_VERSION||0,next=0,going=false,asked=false,touched=0;
+  $(".ver").textContent="Version "+cur;
+  function msg(m){var p=$(".updmsg");p.textContent=m||"";p.hidden=!m}
+  ["pointerdown","keydown","touchstart","wheel","input"].forEach(function(n){window.addEventListener(n,function(){touched=Date.now()},{capture:true,passive:true})});
+  function roots(){return [sr].concat([].map.call(views.querySelectorAll("*"),function(e){return e.shadowRoot}).filter(Boolean))}
+  function busy(){
+    var f=document.activeElement;while(f&&f.shadowRoot&&f.shadowRoot.activeElement) f=f.shadowRoot.activeElement;
+    if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return true;
+    return roots().some(function(r){if(r.querySelector("dialog[open]")) return true;
+      return [].some.call(r.querySelectorAll("textarea,input"),function(i){if(!i.getClientRects().length) return false;
+        if(/^(checkbox|radio|file|date|time|number|submit|button)$/.test(i.type)) return false;
+        return (i.type!=="password"&&i.type!=="search")||!!i.value})})}
+  function unsent(){try{if(outbox().length) return true;return people.some(function(q){return localStorage.getItem("tb.off."+q.id+".dirty")==="1"})}catch(e){return false}}
+  function apply(){
+    if(!next||going||!navigator.onLine) return;
+    if(!(gotP&&gotB&&gotL)) return;
+    if(unsent()){if(asked) msg("Saving your changes first\u2026");return}
+    if(busy()||(!asked&&Date.now()-touched<8000)){if(asked) msg("It will update when you\u2019re done.");return}
+    var tried=0;try{if(sessionStorage.getItem("tb.tried")===String(next)) tried=+sessionStorage.getItem("tb.triedAt")}catch(e){}
+    if(!asked&&Date.now()-tried<600000) return;
+    going=true;msg("Updating\u2026");
+    var go=window.tbUpdate?window.tbUpdate(cur):Promise.resolve();
+    go.then(function(){
+      /* something may have changed while downloading */
+      if(unsent()||busy()){going=false;return}
+      try{sessionStorage.setItem("tb.tried",String(next));sessionStorage.setItem("tb.triedAt",String(Date.now()));localStorage.setItem("tb.updated",String(next))}catch(e){}
+      location.reload();
+    }).catch(function(){going=false;if(asked) msg("Couldn\u2019t update. It will try again.")})}
+  function latest(){return fetch("index.html?_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok) throw 0;return r.text()}).then(function(t){var m=/TB_VERSION=(\d+)/.exec(t);if(!m) throw 0;return +m[1]})}
+  function check(manual){if(manual){asked=true;msg("Checking\u2026")}
+    latest().then(function(v){next=v>cur?v:0;if(!next){if(manual) msg("You\u2019re on the latest version.");asked=false;return}apply()}).catch(function(){if(manual) msg("Couldn\u2019t check. Are you online?")})}
+  $(".updcheck").addEventListener("click",function(){check(true)});
+  function poll(){if(navigator.onLine) check(false)}
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){touched=0;poll()}});window.addEventListener("online",poll);setTimeout(poll,2500);setInterval(poll,60000);setInterval(apply,2000);
+  /* one short note after an update */
+  try{if(localStorage.getItem("tb.updated")===String(cur)){localStorage.removeItem("tb.updated");var d=document.createElement("div");d.className="updated";d.textContent="Updated to Version "+cur;d.setAttribute("role","status");sr.appendChild(d);setTimeout(function(){d.remove()},5000)}}catch(e){}
+})();
 var db=null,people=[],boards={},gotP=false,gotB=false,gotL=false,pins={},view="mine",apps={},blockCb=null,me="",open={};
 try{me=localStorage.getItem("tb.me")||""}catch(e){}
 var helper=null;
@@ -2451,9 +2505,24 @@ var ctx={
   ready:function(){return gotP&&gotB},
   secs:function(id){var d=boards[id];return d&&d.lists&&d.lists[0]?d.lists[0].secs:DEFAULT_SECS},
   update:function(id,fn){var ref=db.doc("boards/"+id);return ref.get().then(function(s){var d=helper.normalize(s.exists?JSON.parse(JSON.stringify(s.data())):null);fn(d);return ref.set(d)})},
+  /* a task given to someone is noted on this device first, so it is never lost without internet */
+  send:function(to,t){var q=outbox();q.push({to:to,t:t});keepOut(q);return sendOne({to:to,t:t})},
   askBlock:function(task,owner,cb){var dlg=$("dialog"),s=dlg.querySelector("select");s.textContent="";people.forEach(function(p){if(p.id===owner) return;var o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});
     dlg.querySelector("p").textContent=task.name;if(task.blocked) s.value=task.blocked.by;dlg.querySelector("textarea").value=task.blocked&&task.blocked.need||"";dlg.querySelector('[data-a="clear"]').hidden=!task.blocked;blockCb=cb;dlg.showModal()}
 };
+function outbox(){try{var q=JSON.parse(localStorage.getItem("tb.outbox")||"[]");return Array.isArray(q)?q:[]}catch(e){return []}}
+function keepOut(q){try{localStorage.setItem("tb.outbox",JSON.stringify(q))}catch(e){}}
+var sending={};
+function sendOne(x){
+  if(!navigator.onLine||!db||!helper) return Promise.reject(new Error("offline"));
+  if(sending[x.t.id]) return sending[x.t.id];
+  return sending[x.t.id]=ctx.update(x.to,function(d){if(d.tasks.some(function(z){return z.id===x.t.id})) return;var t=JSON.parse(JSON.stringify(x.t));if(d.lists&&d.lists[0]) t.list=d.lists[0].id;d.tasks.push(t)})
+    .then(function(){keepOut(outbox().filter(function(z){return z.t.id!==x.t.id}));delete sending[x.t.id]},function(e){delete sending[x.t.id];throw e});
+}
+/* one at a time, so two tasks for the same person can\u2019t overwrite each other */
+var draining=false;
+function drain(){var q=outbox();if(draining||!q.length||!navigator.onLine||!db||!helper) return;draining=true;sendOne(q[0]).then(function(){draining=false;drain()},function(){draining=false})}
+window.addEventListener("online",drain);setInterval(drain,5000);
 $("dialog").addEventListener("click",function(e){var a=e.target.getAttribute&&e.target.getAttribute("data-a");if(!a) return;var dlg=$("dialog");
   if(a==="ok"){var by=dlg.querySelector("select").value;if(!by) return;blockCb({by:by,need:dlg.querySelector("textarea").value.trim()})}
   if(a==="clear") blockCb(null);dlg.close()});
@@ -2524,8 +2593,11 @@ function drawTeam(){
       if(!g.now.length&&!g.later.length) c.appendChild(el("p",g.state==="ended"?"Nothing was completed before the day ended.":"Nothing on this board yet."))}
     all.appendChild(c)});
 }
+var resumed=false;
 function draw(){
   if(!gotP||!gotB||!gotL) return;
+  people.forEach(function(q){try{if(localStorage.getItem("tb.off."+q.id+".dirty")==="1"){var v=JSON.parse(localStorage.getItem("tb.off."+q.id+".state"));if(v&&Array.isArray(v.tasks)) boards[q.id]=v}}catch(e){}});
+  if(!resumed){resumed=true;people.forEach(function(q){try{if(q.id!==me&&localStorage.getItem("tb.off."+q.id+".dirty")==="1") mountFor(q.id)}catch(e){}})}
   var mine=people.find(function(p){return p.id===me});
   var lk=!!mine&&isLocked(me);$(".who").hidden=!!mine;$(".lock").hidden=!lk;$(".hd").hidden=!mine||lk;$(".modes").hidden=!mine||lk;
   if(lk){$(".lock h1").textContent="Enter "+mine.name+"\u2019s PIN";$(".menu").hidden=true;accent();paint();Object.keys(apps).forEach(function(k){apps[k].host.hidden=true});$(".all").textContent="";return}
