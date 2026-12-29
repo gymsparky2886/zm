@@ -2433,11 +2433,11 @@ sr.innerHTML="<style>"+CSS+SHELLCSS+"</style><div class='tk-body'><div class='sh
  "<div class='note' hidden></div>"+
  "<section class='who' hidden><h1>Who are you?</h1><p>Pick your name. You only do this once on this device.</p><div class='names'></div><button type='button' class='nolist'>I\u2019m not on the list</button><form class='addme' hidden><input class='in' maxlength='60' placeholder='Your name' aria-label='Your name'><button class='btn primary' type='submit'>Add me</button></form></section>"+
  "<section class='who lock' hidden><h1></h1><p>This list has a PIN.</p><form class='unlock'><input class='in' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='4-digit PIN' aria-label='PIN'><button class='btn primary' type='submit'>Open</button><p class='renerr lockerr' hidden></p></form><form class='recover' hidden><p class='question'></p><input class='in rans' maxlength='80' autocomplete='off' placeholder='Your answer' aria-label='Your answer'><input class='in rnew' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='New 4-digit PIN' aria-label='New PIN'><input class='in rrep' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Repeat PIN' aria-label='Repeat new PIN'><button class='btn primary' type='submit'>Save new PIN</button><p class='renerr recerr' hidden></p></form><p class='askfel' hidden>Ask Fel to reset your PIN.</p><button type='button' class='nolist forgot'>Forgot PIN?</button><button type='button' class='nolist back'>Not you? Pick another name</button></section>"+
- "<header class='hd' hidden><h1></h1><span class='net' hidden></span><button type='button' class='gear' aria-label='Settings' aria-expanded='false'>\u2699\uFE0E<i class='newdot' hidden></i></button><div class='menu' hidden><div class='updrow' hidden><button type='button' class='updnow'>Update now</button><p>A new version is ready. Your list stays as it is.</p></div><span>Appearance</span><div class='themes'><button type='button' data-t='auto'>Auto</button><button type='button' data-t='light'>Light</button><button type='button' data-t='dark'>Dark</button><button type='button' data-t='pink'>Pink</button></div><button type='button' class='rename'>Edit name spelling</button><form class='renform' hidden><input class='in' maxlength='60' aria-label='Your name'><button class='btn primary' type='submit'>Save</button><p class='renerr' hidden></p></form><button type='button' class='pinbtn'>PIN lock: off</button><form class='pinform' hidden><input class='in pincur' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Current PIN' aria-label='Current PIN'><input class='in pinnew' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='New 4-digit PIN' aria-label='New PIN'><input class='in pinrep' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Repeat PIN' aria-label='Repeat PIN'><input class='in pinq' maxlength='80' autocomplete='off' placeholder='Your own security question' aria-label='Security question'><input class='in pina' maxlength='80' autocomplete='off' placeholder='Answer' aria-label='Answer'><button class='btn primary' type='submit'></button><p class='renerr pinerr' hidden></p></form><button type='button' class='backups'>Backups and export</button><button type='button' class='change'>Change user</button><div class='verrow'><span class='ver'></span> <button type='button' class='updcheck'>Check for updates</button><p class='updmsg' hidden></p></div></div></header>"+
+ "<header class='hd' hidden><h1></h1><span class='net' hidden></span><button type='button' class='gear' aria-label='Settings' aria-expanded='false'>\u2699\uFE0E</button><div class='menu' hidden><span>Appearance</span><div class='themes'><button type='button' data-t='auto'>Auto</button><button type='button' data-t='light'>Light</button><button type='button' data-t='dark'>Dark</button><button type='button' data-t='pink'>Pink</button></div><button type='button' class='rename'>Edit name spelling</button><form class='renform' hidden><input class='in' maxlength='60' aria-label='Your name'><button class='btn primary' type='submit'>Save</button><p class='renerr' hidden></p></form><button type='button' class='pinbtn'>PIN lock: off</button><form class='pinform' hidden><input class='in pincur' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Current PIN' aria-label='Current PIN'><input class='in pinnew' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='New 4-digit PIN' aria-label='New PIN'><input class='in pinrep' type='password' inputmode='numeric' maxlength='4' autocomplete='off' placeholder='Repeat PIN' aria-label='Repeat PIN'><input class='in pinq' maxlength='80' autocomplete='off' placeholder='Your own security question' aria-label='Security question'><input class='in pina' maxlength='80' autocomplete='off' placeholder='Answer' aria-label='Answer'><button class='btn primary' type='submit'></button><p class='renerr pinerr' hidden></p></form><button type='button' class='backups'>Backups and export</button><button type='button' class='change'>Change user</button><div class='verrow'><span class='ver'></span> <button type='button' class='updcheck'>Check for updates</button><p class='updmsg' hidden></p></div></div></header>"+
  "<nav class='modes' hidden><button type='button' data-v='mine'>My tasks</button><button type='button' data-v='team'>Team</button></nav><div class='all'></div></div>"+
  "<dialog class='blk'><form method='dialog'><h3>Who is blocking this?</h3><p></p><label>Waiting on<select class='in'></select></label><label>What do you need? (optional)<textarea class='in' maxlength='500'></textarea></label><div class='acts'><button class='btn' value='cancel' type='button' data-a='no'>Cancel</button><button class='btn' type='button' data-a='clear'>Unblock</button><button class='btn primary' type='button' data-a='ok'>Mark blocked</button></div></form></dialog></div>";
 var $=function(q){return sr.querySelector(q)};
-var XS=document.createElement("style");XS.textContent=".net{font-size:12px;line-height:1;padding:6px 10px;border-radius:12px;white-space:nowrap;background:#F6E2B8;color:#5A3B00}.net.ok{background:#D6EDC4;color:#1F4A0C}.net[hidden],.newdot[hidden],.updrow[hidden],.updmsg[hidden]{display:none}.gear{position:relative}.newdot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--accent)}.menu{max-height:calc(100vh - 90px);overflow:auto}.menu .updnow{background:var(--accent);color:var(--surface);border-color:var(--accent);font-weight:600;min-height:40px;width:100%;text-align:center}.menu .updrow p,.menu .updmsg{margin:6px 0 0;font-size:13px}.verrow{border-top:1px solid var(--line);padding-top:8px;font-size:12px;text-align:center}.menu .verrow .updcheck{border:0;background:none;padding:4px;width:auto;text-decoration:underline;color:inherit;font-size:12px}";sr.appendChild(XS);
+var XS=document.createElement("style");XS.textContent=".net{font-size:12px;line-height:1;padding:6px 10px;border-radius:12px;white-space:nowrap;background:#F6E2B8;color:#5A3B00}.net.ok{background:#D6EDC4;color:#1F4A0C}.net[hidden],.updmsg[hidden]{display:none}.menu{max-height:calc(100vh - 90px);overflow:auto}.menu .updmsg{margin:6px 0 0;font-size:13px}.verrow{border-top:1px solid var(--line);padding-top:8px;font-size:12px;text-align:center}.menu .verrow .updcheck{border:0;background:none;padding:4px;width:auto;text-decoration:underline;color:inherit;font-size:12px}.updated{position:fixed;left:12px;right:12px;bottom:56px;max-width:360px;margin:0 auto;z-index:999;background:#1F4A0C;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui,sans-serif;text-align:center}";sr.appendChild(XS);
 (function(){
   var net=$(".net"),was=false,okT=null;
   function pending(){try{if(outbox().length) return true;return Object.keys(localStorage).some(function(k){return /^tb\.off\..*\.dirty$/.test(k)})}catch(e){return false}}
@@ -2448,20 +2448,43 @@ var XS=document.createElement("style");XS.textContent=".net{font-size:12px;line-
     if(!okT){net.className="net ok";net.textContent="Synced";net.hidden=false;okT=setTimeout(function(){was=false;okT=null;net.hidden=true},3000)}
   }
   window.addEventListener("online",tick);window.addEventListener("offline",tick);setInterval(tick,1000);tick();
-  /* updates work like Tickly: the saved app stays until Update now is tapped */
-  var cur=window.TB_VERSION||0,busy=false;
+  /* the board updates itself: unsent work goes up first, and it never reloads while someone is busy */
+  var cur=window.TB_VERSION||0,next=0,going=false,asked=false,touched=0;
   $(".ver").textContent="Version "+cur;
   function msg(m){var p=$(".updmsg");p.textContent=m||"";p.hidden=!m}
-  function ready(on){$(".newdot").hidden=!on;$(".updrow").hidden=!on}
-  function latest(){return fetch("index.html?_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok) throw 0;return r.text()}).then(function(t){var m=/TB_VERSION=(\d+)/.exec(t);if(!m) throw 0;return +m[1]})}
-  function check(manual){if(manual) msg("Checking\u2026");
-    latest().then(function(v){ready(v>cur);if(manual) msg(v>cur?"A new version is ready. Tap Update now at the top.":"You\u2019re on the latest version.")}).catch(function(){if(manual) msg("Couldn\u2019t check. Are you online?")})}
-  $(".updcheck").addEventListener("click",function(){check(true)});
-  $(".updnow").addEventListener("click",function(){var b=$(".updnow");b.disabled=true;msg("Updating\u2026");
+  ["pointerdown","keydown","touchstart","wheel","input"].forEach(function(n){window.addEventListener(n,function(){touched=Date.now()},{capture:true,passive:true})});
+  function roots(){return [sr].concat([].map.call(views.querySelectorAll("*"),function(e){return e.shadowRoot}).filter(Boolean))}
+  function busy(){
+    var f=document.activeElement;while(f&&f.shadowRoot&&f.shadowRoot.activeElement) f=f.shadowRoot.activeElement;
+    if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return true;
+    return roots().some(function(r){if(r.querySelector("dialog[open]")) return true;
+      return [].some.call(r.querySelectorAll("textarea,input"),function(i){if(!i.getClientRects().length) return false;
+        if(/^(checkbox|radio|file|date|time|number|submit|button)$/.test(i.type)) return false;
+        return (i.type!=="password"&&i.type!=="search")||!!i.value})})}
+  function unsent(){try{if(outbox().length) return true;return people.some(function(q){return localStorage.getItem("tb.off."+q.id+".dirty")==="1"})}catch(e){return false}}
+  function apply(){
+    if(!next||going||!navigator.onLine) return;
+    if(!(gotP&&gotB&&gotL)) return;
+    if(unsent()){if(asked) msg("Saving your changes first\u2026");return}
+    if(busy()||(!asked&&Date.now()-touched<8000)){if(asked) msg("It will update when you\u2019re done.");return}
+    var tried=0;try{if(sessionStorage.getItem("tb.tried")===String(next)) tried=+sessionStorage.getItem("tb.triedAt")}catch(e){}
+    if(!asked&&Date.now()-tried<600000) return;
+    going=true;msg("Updating\u2026");
     var go=window.tbUpdate?window.tbUpdate(cur):Promise.resolve();
-    go.then(function(){location.reload()}).catch(function(e){b.disabled=false;msg(e===1?"The new version is not ready yet. Try again in a minute.":"Couldn\u2019t update. Are you online?")})});
-  function poll(){if(!document.hidden&&navigator.onLine&&$(".newdot").hidden) check(false)}
-  document.addEventListener("visibilitychange",poll);window.addEventListener("online",poll);setTimeout(poll,2500);setInterval(poll,60000);
+    go.then(function(){
+      /* something may have changed while downloading */
+      if(unsent()||busy()){going=false;return}
+      try{sessionStorage.setItem("tb.tried",String(next));sessionStorage.setItem("tb.triedAt",String(Date.now()));localStorage.setItem("tb.updated",String(next))}catch(e){}
+      location.reload();
+    }).catch(function(){going=false;if(asked) msg("Couldn\u2019t update. It will try again.")})}
+  function latest(){return fetch("index.html?_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok) throw 0;return r.text()}).then(function(t){var m=/TB_VERSION=(\d+)/.exec(t);if(!m) throw 0;return +m[1]})}
+  function check(manual){if(manual){asked=true;msg("Checking\u2026")}
+    latest().then(function(v){next=v>cur?v:0;if(!next){if(manual) msg("You\u2019re on the latest version.");asked=false;return}apply()}).catch(function(){if(manual) msg("Couldn\u2019t check. Are you online?")})}
+  $(".updcheck").addEventListener("click",function(){check(true)});
+  function poll(){if(navigator.onLine) check(false)}
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){touched=0;poll()}});window.addEventListener("online",poll);setTimeout(poll,2500);setInterval(poll,60000);setInterval(apply,2000);
+  /* one short note after an update */
+  try{if(localStorage.getItem("tb.updated")===String(cur)){localStorage.removeItem("tb.updated");var d=document.createElement("div");d.className="updated";d.textContent="Updated to Version "+cur;d.setAttribute("role","status");sr.appendChild(d);setTimeout(function(){d.remove()},5000)}}catch(e){}
 })();
 var db=null,people=[],boards={},gotP=false,gotB=false,gotL=false,pins={},view="mine",apps={},blockCb=null,me="",open={};
 try{me=localStorage.getItem("tb.me")||""}catch(e){}
