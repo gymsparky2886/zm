@@ -1,8 +1,8 @@
-/* Connects the board to Firebase. The secret board code comes from the link (#k=...) and is never stored in this repository. */
+/* Connects the board to Firebase. The secret board code comes from the link (#...) and is never stored in this repository. */
 (function(){
 "use strict";
 var code="";
-var m=/[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash);
+var m=/^#([A-Za-z0-9_-]{6,})$/.exec(location.hash);
 try{if(m){code=m[1];localStorage.setItem("tb.code",code)}else code=localStorage.getItem("tb.code")||""}catch(e){if(m) code=m[1]}
 function say(t){function f(){var d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:999;background:#B3261E;color:#fff;padding:12px 14px;border-radius:10px;font:15px system-ui;text-align:center";document.body.appendChild(d)}
   if(document.body) f();else addEventListener("DOMContentLoaded",f)}
