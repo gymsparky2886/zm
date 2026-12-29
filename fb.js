@@ -14,6 +14,12 @@ function ref(path){var p=path.split("/");return base.collection(p[0]).doc(p.slic
 /* Each document is kept as one text field, so size and nesting limits on fields never bite. */
 function wrap(s){var raw=s.exists?s.data().j:null;return {id:s.id,exists:typeof raw==="string",metadata:s.metadata,data:function(){return typeof raw==="string"?JSON.parse(raw):undefined}}}
 var kept={};
+function offline(){return navigator.onLine===false}
+var told=0;
+function refuse(){if(Date.now()-told>4000){told=Date.now();var d=document.createElement("div");d.textContent="You\u2019re offline. Changes to other people\u2019s lists, names and PINs need internet.";d.style.cssText="position:fixed;left:12px;right:12px;bottom:56px;z-index:999;background:#5A3B00;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui;text-align:center";document.body.appendChild(d);setTimeout(function(){d.remove()},4000)}return Promise.reject(new Error("offline"))}
+/* last answer from the server, so the board can open with no internet */
+function saveCache(n,docs){try{localStorage.setItem("tb.cache."+n,JSON.stringify(docs.map(function(d){return [d.id,d.data()]})))}catch(e){}}
+function readCache(n){try{var a=JSON.parse(localStorage.getItem("tb.cache."+n)||"null");return a&&a.map(function(x){return {id:x[0],exists:true,metadata:{fromCache:true},data:function(){return JSON.parse(JSON.stringify(x[1]))}}})}catch(e){return null}}
 function keepCopy(r,id){
   /* One copy of a list per hour, taken before it changes. The database rules never allow these to be edited or deleted. */
   var key=id+"_"+new Date().toISOString().slice(0,13);
@@ -23,8 +29,8 @@ function keepCopy(r,id){
 function doc(path){
   var r=ref(path),isList=path.indexOf("boards/")===0;
   return {
-    get:function(){return r.get().then(wrap)},
-    set:function(data){if(isList) keepCopy(r,r.id);return r.set({j:JSON.stringify(data),at:Date.now()})},
+    get:function(){if(offline()) return Promise.reject(new Error("offline"));return r.get({source:"server"}).then(wrap)},
+    set:function(data){if(offline()) return path.indexOf("boards-backup/")===0?Promise.reject(new Error("offline")):refuse();if(isList) keepCopy(r,r.id);return r.set({j:JSON.stringify(data),at:Date.now()})},
     onSnapshot:function(ok,bad){var last;return r.onSnapshot({includeMetadataChanges:true},function(s){
       /* "Not there" from an empty local cache is not an answer: wait for the server. */
       if(!s.exists&&s.metadata.fromCache) return;
@@ -34,9 +40,9 @@ function doc(path){
 function collection(name){
   return {
     doc:function(d){return doc(name+"/"+d)},
-    onSnapshot:function(ok,bad){var last;return base.collection(name).onSnapshot({includeMetadataChanges:true},function(s){
+    onSnapshot:function(ok,bad){var last,live=false;var c=readCache(name);if(c) setTimeout(function(){if(!live) ok({docs:c,metadata:{fromCache:true}})},0);return base.collection(name).onSnapshot({includeMetadataChanges:true},function(s){
       if(s.metadata.fromCache&&(last===undefined)) return;
-      var docs=s.docs.map(wrap).filter(function(d){return d.exists});
+      live=true;var docs=s.docs.map(wrap).filter(function(d){return d.exists});if(!s.metadata.fromCache) saveCache(name,docs);
       var k=JSON.stringify(docs.map(function(d){return [d.id,d.data()]}));if(k===last) return;last=k;ok({docs:docs,metadata:s.metadata})},bad)}
   };
 }

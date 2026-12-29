@@ -161,6 +161,16 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end}
 <div class="toast" id="toast" role="alert"></div>
 
 </main>
+<script>window.TB_VERSION=1;
+if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+/* fetch the whole new version first, then swap it in all at once */
+window.tbUpdate=function(cur){
+  var files=["index.html","team.js","fb.js","firebase-app-compat.js","firebase-firestore-compat.js","manifest.json","icon.svg","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"];
+  return Promise.all(files.map(function(f){return fetch(f+"?_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok) throw 0;return r.blob().then(function(b){return [f,b,r.headers.get("content-type")]})})})).then(function(all){
+    return all[0][1].text().then(function(t){var m=/TB_VERSION=(\d+)/.exec(t);if(!m||+m[1]<=cur) throw 1;if(!window.caches) return;
+      return caches.open("tb-app").then(function(c){function res(x){return new Response(x[1],{headers:{"Content-Type":x[2]||"application/octet-stream"}})}
+        return Promise.all(all.map(function(x){return c.put("./"+x[0],res(x))}).concat([c.put("./",res(all[0]))]))})})})};
+</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
 <script src="fb.js"></script>
