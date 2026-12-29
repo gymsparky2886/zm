@@ -2543,7 +2543,7 @@ $(".nolist").addEventListener("click",function(){$(".addme").hidden=false;$(".ad
 $(".addme").addEventListener("submit",function(e){e.preventDefault();var i=$(".addme input"),n=i.value.trim().replace(/\s+/g," ");if(!n||!db) return;
   var same=people.find(function(p){return String(p.name).toLowerCase()===n.toLowerCase()});if(same){i.value="";$(".addme").hidden=true;setMe(same.id);return}
   var id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  db.doc("people/"+id).set({name:n,kind:"staff",createdAt:Date.now()}).then(function(){i.value="";$(".addme").hidden=true;note("");setMe(id)}).catch(function(){note("Your name didn\u2019t save. Ask Zidan for edit access to this board, then try again.")})});
+  db.doc("people/"+id).set({name:n,kind:"staff",createdAt:Date.now()}).then(function(){i.value="";$(".addme").hidden=true;note("");setMe(id)}).catch(function(){note("Your name didn\u2019t save. Check your internet and try again.")})});
 [].forEach.call(sr.querySelectorAll(".modes button"),function(b){b.addEventListener("click",function(){view=b.getAttribute("data-v");$(".menu").hidden=true;draw()})});
 $(".gear").addEventListener("click",function(){var m=$(".menu");closePin();m.hidden=!m.hidden;this.setAttribute("aria-expanded",String(!m.hidden))});
 [].forEach.call(sr.querySelectorAll(".themes button"),function(b){b.addEventListener("click",function(){var t=b.getAttribute("data-t");pref=t==="pink"?"auto":t;try{localStorage.setItem("daily-checklist-theme",pref);if(t==="pink") localStorage.setItem("tb.pink."+me,"1");else localStorage.removeItem("tb.pink."+me)}catch(e){}paint();draw();Object.keys(apps).forEach(function(k){apps[k].api.refresh()})})});
@@ -2554,7 +2554,7 @@ $(".renform").addEventListener("submit",function(e){e.preventDefault();var p=peo
   if(!n){renErr("Type your name.");return}
   if(people.some(function(q){return q.id!==me&&String(q.name).toLowerCase()===n.toLowerCase()})){renErr("Someone else already has that name.");return}
   var data=Object.assign({},p,{name:n});delete data.id;
-  db.doc("people/"+me).set(data).then(function(){$(".renform").hidden=true;$(".menu").hidden=true}).catch(function(){renErr("That didn\u2019t save. You need edit access to this board.")})});
+  db.doc("people/"+me).set(data).then(function(){$(".renform").hidden=true;$(".menu").hidden=true}).catch(function(){renErr("That didn\u2019t save. Check your internet and try again.")})});
 $(".backups").addEventListener("click",function(){$(".menu").hidden=true;view="mine";draw();if(apps[me]){apps[me].api.backups();window.scrollTo(0,0)}});
 $(".unlock").addEventListener("submit",function(e){e.preventDefault();var i=$(".unlock input");
   if(!pinOk(me,i.value)){say(".lockerr","That PIN isn\u2019t right.");i.value="";i.focus();return}
@@ -2567,11 +2567,11 @@ $(".recover").addEventListener("submit",function(e){e.preventDefault();var id=me
   if(!/^\d{4}$/.test(a)){say(".recerr","Use 4 numbers.");return}
   if(a!==b){say(".recerr","The two PINs don\u2019t match.");return}
   var salt=newSalt(),rec={salt:salt,hash:hash(salt+":"+a),q:p.q,asalt:p.asalt,ahash:p.ahash};
-  db.doc("pins/"+id).set(rec).then(function(){pins[id]=rec;remember(id,salt);resetLock();draw()}).catch(function(){say(".recerr","That didn\u2019t save. You need edit access to this board.")})});
+  db.doc("pins/"+id).set(rec).then(function(){pins[id]=rec;remember(id,salt);resetLock();draw()}).catch(function(){say(".recerr","That didn\u2019t save. Check your internet and try again.")})});
 $(".back").addEventListener("click",function(){setMe("")});
 $(".pinbtn").addEventListener("click",function(){var f=$(".pinform");if(!f.hidden){closePin();return}
   var on=!!(pins[me]&&pins[me].hash);f.hidden=false;$(".pincur").hidden=!on;$(".pinnew").hidden=on;$(".pinrep").hidden=on;$(".pinq").hidden=on;$(".pina").hidden=on;f.querySelector("button").textContent=on?"Turn off":"Turn on";(on?$(".pincur"):$(".pinnew")).focus()});
-$(".pinform").addEventListener("submit",function(e){e.preventDefault();if(!db) return;var id=me,on=!!(pins[id]&&pins[id].hash),fail=function(){say(".pinerr","That didn\u2019t save. You need edit access to this board.")};
+$(".pinform").addEventListener("submit",function(e){e.preventDefault();if(!db) return;var id=me,on=!!(pins[id]&&pins[id].hash),fail=function(){say(".pinerr","That didn\u2019t save. Check your internet and try again.")};
   if(on){if(!pinOk(id,$(".pincur").value)){say(".pinerr","That PIN isn\u2019t right.");return}
     db.doc("pins/"+id).set({off:true}).then(function(){delete pins[id];closePin();draw()}).catch(fail);return}
   var a=$(".pinnew").value,b=$(".pinrep").value;
@@ -2585,7 +2585,7 @@ $(".pinform").addEventListener("submit",function(e){e.preventDefault();if(!db) r
 $(".change").addEventListener("click",function(){setMe("")});
 note("Loading…");
 Promise.resolve(window.claude&&window.claude.use?window.claude.use("db"):null).then(function(d){
-  if(!d){note("Sign in to Claude to load the board.");return}
+  if(!d){note("Open the board with the full link you were given.");return}
   db=d;
   /* a hidden copy that only supplies the date and repeat rules */
   var hh=document.createElement("div");hh.hidden=true;views.appendChild(hh);helper=makeApp(hh,null,"_",ctx);
