@@ -12,14 +12,14 @@ var FAKE={use:function(n){
   if(n==="user") return Promise.resolve({id:function(){return Promise.resolve("x")}});
   return Promise.resolve(null)}};
 (function(document){
-try{var _v=localStorage.getItem("daily-checklist-theme");if(_v==="light"||_v==="dark")document.documentElement.setAttribute("data-theme",_v);var _c=localStorage.getItem("daily-checklist-curlist")||"work",_l=JSON.parse(localStorage.getItem("daily-checklist-look")||"null");if(_l&&_l.id===_c&&_l.color&&_l.color!=="#E8AE3C")document.documentElement.style.setProperty("--accent",_l.color)}catch(e){}
+try{var _v=localStorage.getItem("tb.daily-checklist-theme");if(_v==="light"||_v==="dark")document.documentElement.setAttribute("data-theme",_v);var _c=localStorage.getItem("tb.daily-checklist-curlist")||"work",_l=JSON.parse(localStorage.getItem("tb.daily-checklist-look")||"null");if(_l&&_l.id===_c&&_l.color&&_l.color!=="#E8AE3C")document.documentElement.style.setProperty("--accent",_l.color)}catch(e){}
 (function(){
 "use strict";
 var SECC=["var(--start)","var(--during)","var(--end)","var(--ok)","#4FB3B3","var(--danger)"];
 var LCOLORS=["#E8AE3C","#6EA8E6","#A994E6","#6CC795","#F08A80","#4FB3B3"];
 var DEFAULT_LISTS=[{id:"work",name:"Work",manual:true,color:"#E8AE3C",secs:DEFAULT_SECS}];
 var SECTIONS=[], curList="work";
-try{curList=localStorage.getItem("daily-checklist-curlist")||"work"}catch(e){}
+try{curList=localStorage.getItem("tb.daily-checklist-curlist")||"work"}catch(e){}
 function normalize(o){var r=allManual(oneList(normalize1(o)));return r}
 function allManual(r){if(Array.isArray(r.lists)) r.lists=r.lists.map(function(l){return l.manual&&l.manualSince?l:Object.assign({},l,{manual:true,manualSince:l.manualSince||realToday()})});return r}
 function oneList(r){if(Array.isArray(r.lists)&&r.lists.length>1){var k=r.lists[0];r.lists=[k];r.tasks.forEach(function(t){t.list=k.id});if(Array.isArray(r.reminders)) r.reminders.forEach(function(x){x.list=k.id})}return r}
@@ -32,7 +32,7 @@ function normalize1(o){var r=normalize0(o);var d=Array.isArray(o&&o.delLists)?o.
   return r}
 function listsArr(){return Array.isArray(state.lists)&&state.lists.length?state.lists:DEFAULT_LISTS}
 function curL(){var ls=listsArr();for(var i=0;i<ls.length;i++){if(ls[i].id===curList) return ls[i]}return ls[0]}
-function applyList(){var L=curL();if(mode!=="loading"){curList=L.id;try{localStorage.setItem("daily-checklist-look",JSON.stringify({id:L.id,name:L.name,color:L.color}))}catch(e){}}var LC=L.color;if(mode==="loading"){try{var lk=JSON.parse(localStorage.getItem("daily-checklist-look")||"null");if(lk&&lk.id===curList) LC=lk.color}catch(e){}}SECTIONS=L.secs.map(function(s,i){return {id:s.id,name:s.name,c:SECC[i%SECC.length]}});
+function applyList(){var L=curL();if(mode!=="loading"){curList=L.id;try{localStorage.setItem("tb.daily-checklist-look",JSON.stringify({id:L.id,name:L.name,color:L.color}))}catch(e){}}var LC=L.color;if(mode==="loading"){try{var lk=JSON.parse(localStorage.getItem("tb.daily-checklist-look")||"null");if(lk&&lk.id===curList) LC=lk.color}catch(e){}}SECTIONS=L.secs.map(function(s,i){return {id:s.id,name:s.name,c:SECC[i%SECC.length]}});
   var an=LCOLORS.indexOf(LC);if(an>0) document.documentElement.setAttribute("data-acc",an); else document.documentElement.removeAttribute("data-acc")}
 function inList(x){return (x.list||"work")===curList}
 var DELEG={id:"deleg",name:"Delegated tasks",c:"var(--deleg,#E273B0)"};
@@ -49,7 +49,7 @@ function mapSec(secId,toId){var L=listById(toId);if(!L||!L.secs.length) return s
 function recL(r){r=r||{};var dueL=(r.due||[]).filter(function(x){return (x.l||"work")===curList}),hv={};dueL.forEach(function(x){hv[x.id]=1});(r.prog||[]).forEach(function(id){if(hv[id]) return;var tk=taskById(id);if(tk&&(tk.list||"work")===curList&&tk.rule&&tk.rule.type==="until") dueL.push({id:id,n:tk.name,s:tk.section,l:tk.list||"work",u:1})});return {due:dueL,done:r.done||[],late:r.late||[],prog:r.prog||[],skip:r.skip||[]}}
 var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 var DAY_ORDER=[1,2,3,4,5,6,0];
-var LS_KEY="daily-checklist-v1";
+var LS_KEY="tb.daily-checklist-v1."+PID;
 
 var state={tasks:[],ticks:{date:"",ids:[]},started:[]};
 var mode="loading"; // account | local
@@ -244,13 +244,13 @@ function save(){
   if(mode==="local"){writeLocal();return}
   if(mode!=="account") return;
   if(!window.__sa&&!synced) return;
-  if(window.__sa){try{localStorage.setItem("tickly-state",JSON.stringify(state));localStorage.setItem("tickly-dirty","1")}catch(e){}}
+  if(window.__sa){try{localStorage.setItem("tb.tickly-state",JSON.stringify(state));localStorage.setItem("tb.tickly-dirty","1")}catch(e){}}
   dirty=true;
   clearTimeout(saveTimer);
   saveTimer=setTimeout(flush,350);
 }
 var flushing=false, base=null, retryT=null;
-function setBase(o){base=clone(o);if(window.__sa){try{localStorage.setItem("tickly-base",JSON.stringify(base))}catch(e){}}}
+function setBase(o){base=clone(o);if(window.__sa){try{localStorage.setItem("tb.tickly-base",JSON.stringify(base))}catch(e){}}}
 function setOffline(v){var t=$("offTag");if(t) t.hidden=!v}
 function scheduleRetry(){clearTimeout(retryT);retryT=setTimeout(function(){if(dirty) flush()},15000)}
 function flush(){
@@ -266,8 +266,8 @@ function showSaveError(){var n=$("storageNote");n.textContent="Couldn’t save t
 
 function start(){
   render();
-  if(window.__sa){var ls=null;try{ls=JSON.parse(localStorage.getItem("tickly-state")||"null")}catch(e){}
-    if(ls&&Array.isArray(ls.tasks)){state=normalize(ls);mode="account";ensureReminders();try{base=JSON.parse(localStorage.getItem("tickly-base")||"null")}catch(e){}if(base) base=normalize(base);try{if(localStorage.getItem("tickly-dirty")==="1") dirty=true}catch(e){}render()}}
+  if(window.__sa){var ls=null;try{ls=JSON.parse(localStorage.getItem("tb.tickly-state")||"null")}catch(e){}
+    if(ls&&Array.isArray(ls.tasks)){state=normalize(ls);mode="account";ensureReminders();try{base=JSON.parse(localStorage.getItem("tb.tickly-base")||"null")}catch(e){}if(base) base=normalize(base);try{if(localStorage.getItem("tb.tickly-dirty")==="1") dirty=true}catch(e){}render()}}
   var c=FAKE;
   Promise.all([c.use("db"),c.use("user")]).then(function(res){
     var db=res[0], user=res[1];
@@ -288,9 +288,9 @@ function start(){
         mode="account";
         if(window.__sa&&firstNow&&dirty){if(!base) setBase(normalize(snap.exists?clone(snap.data()):null));flush();return}
         state=normalize(snap.exists?clone(snap.data()):null);
-        setBase(state);if(window.__sa){try{localStorage.setItem("tickly-state",JSON.stringify(state));localStorage.removeItem("tickly-dirty")}catch(e){}}
+        setBase(state);if(window.__sa){try{localStorage.setItem("tb.tickly-state",JSON.stringify(state));localStorage.removeItem("tb.tickly-dirty")}catch(e){}}
         ensureReminders();
-        if(!snap.metadata.fromCache&&state.tasks.length){try{localStorage.setItem("daily-checklist-lastgood",JSON.stringify({at:new Date().toISOString(),state:state}))}catch(e){}}
+        if(!snap.metadata.fromCache&&state.tasks.length){try{localStorage.setItem("tb.daily-checklist-lastgood."+PID,JSON.stringify({at:new Date().toISOString(),state:state}))}catch(e){}}
         bg();
       },function(err){
         clearTimeout(slow);
@@ -306,13 +306,13 @@ function startedToday(){return state.started||[]}
 function doTodayIds(){var d=DS().doToday;return d&&d.date===today()&&Array.isArray(d.ids)?d.ids:[]}
 var fxId=null;
 var viewMode="all", focusExtra=0;
-var vibOn=true;try{vibOn=localStorage.getItem("tickly-vibrate")!=="0"}catch(e){}
+var vibOn=true;try{vibOn=localStorage.getItem("tb.tickly-vibrate")!=="0"}catch(e){}
 var canVib=typeof navigator.vibrate==="function"&&/Android/i.test(navigator.userAgent);
 function buzz(){if(vibOn&&canVib){try{navigator.vibrate(12)}catch(e){}}}
 (function(){var w=$("vibWrap"),sw=$("vibSw");if(!w||!sw) return;if(canVib) w.hidden=false;sw.setAttribute("aria-checked",vibOn?"true":"false");
-  sw.addEventListener("click",function(){vibOn=!vibOn;sw.setAttribute("aria-checked",vibOn?"true":"false");try{localStorage.setItem("tickly-vibrate",vibOn?"1":"0")}catch(e){}if(vibOn) buzz()})})();
+  sw.addEventListener("click",function(){vibOn=!vibOn;sw.setAttribute("aria-checked",vibOn?"true":"false");try{localStorage.setItem("tb.tickly-vibrate",vibOn?"1":"0")}catch(e){}if(vibOn) buzz()})})();
 
-try{viewMode=localStorage.getItem("tickly-view")==="focus"?"focus":"all"}catch(e){}
+try{viewMode=localStorage.getItem("tb.tickly-view")==="focus"?"focus":"all"}catch(e){}
 function statusSelect(x,on,started){var cur=on?"done":x.blocked?"blocked":started?"prog":"none",s=document.createElement("select");s.className="pill stat";s.dataset.s=cur;s.setAttribute("aria-label","Status of "+x.name);[["none","Not started"],["prog","In progress"],["blocked","Blocked"],["done","Completed"]].forEach(function(o){var p=document.createElement("option");p.value=o[0];p.textContent=o[1];s.appendChild(p)});s.value=cur;s.addEventListener("click",function(e){e.stopPropagation()});s.addEventListener("change",function(){var v=s.value;if(v==="blocked"){s.value=cur;blockMine(x.id)}else if(cur==="blocked"&&v!=="done"){s.value=cur;askConfirm("Clear the block?",nameOf(x.blocked.by)+" will no longer see that you\u2019re waiting.","Clear block",function(){setStatus(x.id,v)},"Keep blocked")}else setStatus(x.id,v)});return s}
 function setStatus(id,v,sure){if(!sure&&v==="none"){var o=taskById(id);if(o&&o.rule&&o.rule.type!=="until"&&startedToday().indexOf(id)>=0&&ticksToday().indexOf(id)<0&&doTodayIds().indexOf(id)<0&&!isDue(o,today())){var nx=nextDue(o,addDays(today(),1));render();askConfirm(nx?"Hide until "+short(nx)+"?":"Take it off your list?",nx?"It is not scheduled today, so it leaves your list until then.":"It is not scheduled again, so it will not come back.",nx?"Hide it":"Take it off",function(){setStatus(id,v,true)},"Keep in progress");return}}if(v==="done"){toggle(id,true);return}if(ticksToday().indexOf(id)>=0) toggle(id,false);var k=taskById(id);if(!k) return;delete k.blocked;var has=startedToday().indexOf(id)>=0;if((v==="prog")!==has) toggleStart(id); else {save();render()}}
 function toggle(id,on){fxId=id;buzz();if(on){var bk=taskById(id);if(bk) delete bk.blocked}
@@ -1619,7 +1619,7 @@ function setEditIcon(){var b=$("editBtn");b.textContent=editing?"Done":"Edit";$(
 $("addQuick").addEventListener("click",function(){$("editBtn").click();setTimeout(function(){$("addBtn").click()},80)});
 setEditIcon();
 function setTools(h){["tSearchBtn","qaToggle","addQuick","editBtn","untickBtn"].forEach(function(id){$(id).hidden=h});$("fseg").hidden=h}
-[].forEach.call(document.querySelectorAll("#fseg button"),function(b){b.addEventListener("click",function(){if(viewMode===b.dataset.v) return;viewMode=b.dataset.v;focusExtra=0;try{localStorage.setItem("tickly-view",viewMode)}catch(e){}swapFx();render()})});
+[].forEach.call(document.querySelectorAll("#fseg button"),function(b){b.addEventListener("click",function(){if(viewMode===b.dataset.v) return;viewMode=b.dataset.v;focusExtra=0;try{localStorage.setItem("tb.tickly-view",viewMode)}catch(e){}swapFx();render()})});
 
 
 /* ---------- copy for EOD ---------- */
@@ -1916,7 +1916,7 @@ setInterval(function(){
 },1000);
 /* ---------- list switcher ---------- */
 var lmenuOpen=false, lform=null, ldraft=null, sdrag=null, lDelAsk=false;
-function setCurList(id){swapFx();resetEditTools();offShowDone=false;endShow=false;tQuery="";$("tSearch").value="";$("sFold").classList.remove("open");$("tSearchBtn").setAttribute("aria-expanded","false");curList=id;try{localStorage.setItem("daily-checklist-curlist",id)}catch(e){}wkSel=null;editId=null;confirmId=null;remEdit=null;applyList();resetForm();render()}
+function setCurList(id){swapFx();resetEditTools();offShowDone=false;endShow=false;tQuery="";$("tSearch").value="";$("sFold").classList.remove("open");$("tSearchBtn").setAttribute("aria-expanded","false");curList=id;try{localStorage.setItem("tb.daily-checklist-curlist",id)}catch(e){}wkSel=null;editId=null;confirmId=null;remEdit=null;applyList();resetForm();render()}
 function renderSwitch(){
   var sw=$("switch");sw.textContent="";if(mode==="loading") return;
   var x=document.createElement("button");x.type="button";x.className="swbtn";x.textContent="Sections & days off";
@@ -2064,7 +2064,7 @@ function todayAsk(q,yes,fn){fn();return;var a=$("todayAsk");a.textContent="";a.h
     if(!open.length){todayAsk("Nothing left to skip. End your day anyway?","Yes, end my day",function(){withUndo("Ended the day early.",function(){setDayEnded(curList,true);save();render()})});return}
     (function(f){f()})(function(){withUndo("Ended the day early. "+open.length+" skipped.",function(){setSkip(skipIds().concat(open));setDayEnded(curList,true);save();render()})})}
 })});
-var TH_KEY="daily-checklist-theme";
+var TH_KEY="tb.daily-checklist-theme";
 function cachedTheme(){try{var v=localStorage.getItem(TH_KEY);return v==="light"||v==="dark"?v:"auto"}catch(e){return "auto"}}
 function applyTheme(v){v=v==="light"||v==="dark"?v:"auto";
   document.querySelectorAll(".themesw button").forEach(function(b){var on=b.dataset.th===v;b.setAttribute("aria-checked",String(on));b.tabIndex=on?0:-1});
@@ -2435,7 +2435,7 @@ var $=function(q){return sr.querySelector(q)};
 var db=null,people=[],boards={},gotP=false,gotB=false,gotL=false,pins={},view="mine",apps={},blockCb=null,me="",open={};
 try{me=localStorage.getItem("tb.me")||""}catch(e){}
 var helper=null;
-var pref="auto";try{pref=localStorage.getItem("daily-checklist-theme")||"auto"}catch(e){}
+var pref="auto";try{pref=localStorage.getItem("tb.daily-checklist-theme")||"auto"}catch(e){}
 var dark=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
 function isPink(){try{return !!me&&localStorage.getItem("tb.pink."+me)==="1"}catch(e){return false}}
 function paint(){var root=document.documentElement,v=pref==="light"||pref==="dark"?pref:root.getAttribute("data-theme")||(dark&&dark.matches?"dark":"light");
@@ -2546,7 +2546,7 @@ $(".addme").addEventListener("submit",function(e){e.preventDefault();var i=$(".a
   db.doc("people/"+id).set({name:n,kind:"staff",createdAt:Date.now()}).then(function(){i.value="";$(".addme").hidden=true;note("");setMe(id)}).catch(function(){note("Your name didn\u2019t save. Check your internet and try again.")})});
 [].forEach.call(sr.querySelectorAll(".modes button"),function(b){b.addEventListener("click",function(){view=b.getAttribute("data-v");$(".menu").hidden=true;draw()})});
 $(".gear").addEventListener("click",function(){var m=$(".menu");closePin();m.hidden=!m.hidden;this.setAttribute("aria-expanded",String(!m.hidden))});
-[].forEach.call(sr.querySelectorAll(".themes button"),function(b){b.addEventListener("click",function(){var t=b.getAttribute("data-t");pref=t==="pink"?"auto":t;try{localStorage.setItem("daily-checklist-theme",pref);if(t==="pink") localStorage.setItem("tb.pink."+me,"1");else localStorage.removeItem("tb.pink."+me)}catch(e){}paint();draw();Object.keys(apps).forEach(function(k){apps[k].api.refresh()})})});
+[].forEach.call(sr.querySelectorAll(".themes button"),function(b){b.addEventListener("click",function(){var t=b.getAttribute("data-t");pref=t==="pink"?"auto":t;try{localStorage.setItem("tb.daily-checklist-theme",pref);if(t==="pink") localStorage.setItem("tb.pink."+me,"1");else localStorage.removeItem("tb.pink."+me)}catch(e){}paint();draw();Object.keys(apps).forEach(function(k){apps[k].api.refresh()})})});
 document.addEventListener("click",function(e){var p=e.composedPath();if(p.indexOf($(".menu"))<0&&p.indexOf($(".gear"))<0){$(".menu").hidden=true;$(".gear").setAttribute("aria-expanded","false")}});
 function renErr(m){var p=$(".renerr");p.textContent=m;p.hidden=!m}
 $(".rename").addEventListener("click",function(){var f=$(".renform"),p=people.find(function(q){return q.id===me});if(!p) return;f.hidden=!f.hidden;renErr("");if(!f.hidden){var i=$(".renform input");i.value=p.name;i.focus()}});
