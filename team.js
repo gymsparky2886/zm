@@ -158,6 +158,7 @@ function loadLocal(){
   try{var raw=localStorage.getItem(LS_KEY);state=normalize(raw?JSON.parse(raw):null)}catch(e){state=normalize(null)}
 }
 function useLocal(reason){
+  if(OFF){reconnect();return}
   if(mode==="local") return;
   var keep=mode==="account"?clone(state):null;
   mode="local";
@@ -263,16 +264,32 @@ function flush(){
   var local=clone(state),b0=base||normalize(null);
   docRef.get().then(function(s){
     var m=normalize(merge3(b0,normalize(clone(local)),normalize(s.exists?clone(s.data()):null)));
-    return docRef.set(m).then(function(){flushing=false;setBase(m);if(dirty){state=normalize(merge3(local,state,clone(m)));keepOff();flush();return}state=m;cleanOff();bg()});
+    return docRef.set(m).then(function(){flushing=false;setBase(m);if(dirty){state=normalize(merge3(local,state,clone(m)));keepOff();flush();return}state=m;cleanOff();window.tbSavedAt=Date.now();bg()});
   }).catch(function(){flushing=false;dirty=true;showSaveError();scheduleRetry()});
 }
-function showSaveError(){var n=$("storageNote");n.textContent="Couldn’t save that change to your account. Check your connection; the next change will try again.";n.hidden=false}
+function showSaveError(){if(OFF) return;var n=$("storageNote");n.textContent="Not saved to the board yet. It will keep trying.";n.hidden=false}
 
 function start(){
   render();
   if(OFF){var ls=null;try{ls=JSON.parse(localStorage.getItem(LK+"state")||"null")}catch(e){}
     if(ls&&Array.isArray(ls.tasks)){state=normalize(ls);mode="account";ensureReminders();try{base=JSON.parse(localStorage.getItem(LK+"base")||"null")}catch(e){}if(base) base=normalize(base);try{if(localStorage.getItem(LK+"dirty")==="1") dirty=true}catch(e){}restored=true;render()}
     window.addEventListener("online",function(){if(dirty) flush()});setInterval(function(){if(dirty&&!flushing&&navigator.onLine) flush()},5000)}
+  connect();
+}
+var reT=null,strandedDone=false,unsub=null;
+function lost(on){window.tbLost=window.tbLost||{};if(on) window.tbLost["me-"+PID]=1;else delete window.tbLost["me-"+PID]}
+function reconnect(){lost(true);clearTimeout(reT);reT=setTimeout(connect,10000)}
+/* work an earlier version kept in this browser only: offer it back, never add it silently */
+function stranded(server){
+  if(strandedDone) return;strandedDone=true;
+  var old=null;try{old=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(e){}
+  if(!old||!Array.isArray(old.tasks)||!old.tasks.length) return;
+  old=normalize(old);var a=old.hold&&old.hold.work&&old.hold.work.date,b=server.hold&&server.hold.work&&server.hold.work.date;
+  if(!a||(b&&a<=b)) return;
+  askConfirm("Add your unsaved work?","This device has work from "+short(a)+" that never reached the board.",
+    "Add it",function(){state=normalize(merge3(normalize(null),old,clone(state)));save();render();try{localStorage.setItem(LS_KEY+"-added",localStorage.getItem(LS_KEY));localStorage.removeItem(LS_KEY)}catch(e){}},"Not now");
+}
+function connect(){
   var c=FAKE;
   Promise.all([c.use("db"),c.use("user")]).then(function(res){
     var db=res[0], user=res[1];
@@ -285,7 +302,9 @@ function start(){
         if(mode==="loading"){$("subLine").textContent="Still reaching your saved list…"}
       },10000);
       var first=true;
-      docRef.onSnapshot(function(snap){
+      if(unsub){try{unsub()}catch(e){}}
+      unsub=docRef.onSnapshot(function(snap){
+        if(!snap.metadata.fromCache) lost(false);
         if(!snap.metadata.fromCache){clearTimeout(slow);synced=true}
         if(mode==="local") return;
         if(!first && (snap.metadata.hasPendingWrites || dirty || flushing)) return;
@@ -295,6 +314,7 @@ function start(){
         state=normalize(snap.exists?clone(snap.data()):null);
         setBase(state);cleanOff();
         ensureReminders();
+        if(OFF&&!snap.metadata.fromCache&&snap.exists) stranded(state);
         if(!snap.metadata.fromCache&&state.tasks.length){try{localStorage.setItem("tb.daily-checklist-lastgood."+PID,JSON.stringify({at:new Date().toISOString(),state:state}))}catch(e){}}
         bg();
       },function(err){
@@ -2537,13 +2557,22 @@ sr.innerHTML="<style>"+CSS+SHELLCSS+"</style><div class='tk-body'><div class='sh
  "<nav class='modes' hidden><button type='button' data-v='mine'>My tasks</button><button type='button' data-v='team'>Team</button></nav><div class='all'></div></div>"+
  "<dialog class='blk'><form method='dialog'><h3>Who is blocking this?</h3><p></p><label>Waiting on<select class='in'></select></label><label>What do you need? (optional)<textarea class='in' maxlength='500'></textarea></label><div class='acts'><button class='btn' value='cancel' type='button' data-a='no'>Cancel</button><button class='btn' type='button' data-a='clear'>Unblock</button><button class='btn primary' type='button' data-a='ok'>Mark blocked</button></div></form></dialog></div>";
 var $=function(q){return sr.querySelector(q)};
-var XS=document.createElement("style");XS.textContent=".net{font-size:12px;line-height:1;padding:6px 10px;border-radius:12px;white-space:nowrap;background:#F6E2B8;color:#5A3B00}.net.ok{background:#D6EDC4;color:#1F4A0C}.net[hidden],.updmsg[hidden]{display:none}.menu{max-height:calc(100vh - 90px);overflow:auto}.menu .updmsg{margin:6px 0 0;font-size:13px}.verrow{border-top:1px solid var(--line);padding-top:8px;font-size:12px;text-align:center}.menu .verrow .updcheck{border:0;background:none;padding:4px;width:auto;text-decoration:underline;color:inherit;font-size:12px}.updated{position:fixed;left:12px;right:12px;bottom:56px;max-width:360px;margin:0 auto;z-index:999;background:#1F4A0C;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui,sans-serif;text-align:center}";sr.appendChild(XS);
+var XS=document.createElement("style");XS.textContent=".net{font-size:12px;line-height:1;padding:6px 10px;border-radius:12px;white-space:nowrap;background:#F6E2B8;color:#5A3B00}.net.ok{background:#D6EDC4;color:#1F4A0C}.net[hidden],.updmsg[hidden],.unsaved[hidden]{display:none}.unsaved,.testcopy{position:fixed;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:1000;background:#B3261E;color:#fff;padding:10px 14px;border-radius:10px;font:600 14px system-ui,sans-serif;text-align:center}.unsaved{bottom:56px}.testcopy{top:8px;pointer-events:none}.menu{max-height:calc(100vh - 90px);overflow:auto}.menu .updmsg{margin:6px 0 0;font-size:13px}.verrow{border-top:1px solid var(--line);padding-top:8px;font-size:12px;text-align:center}.menu .verrow .updcheck{border:0;background:none;padding:4px;width:auto;text-decoration:underline;color:inherit;font-size:12px}.updated{position:fixed;left:12px;right:12px;bottom:56px;max-width:360px;margin:0 auto;z-index:999;background:#1F4A0C;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui,sans-serif;text-align:center}";sr.appendChild(XS);
 (function(){
-  var net=$(".net"),was=false,okT=null;
+  var net=$(".net"),was=false,okT=null,since=0;
+  var warn=document.createElement("div");warn.className="unsaved";warn.setAttribute("role","alert");warn.hidden=true;sr.appendChild(warn);
+  if(/--/.test(location.hostname)){var tc=document.createElement("div");tc.className="testcopy";tc.textContent="TEST COPY. Nothing here reaches the real board.";sr.appendChild(tc)}
+  function watch(){
+    var p=pending(),dead=!!(window.tbLost&&Object.keys(window.tbLost).length);
+    if(!p&&!dead){since=0;warn.hidden=true;return}
+    if(!since) since=Date.now();
+    if(Date.now()-since<8000) return;
+    warn.textContent=p?"Not saved to the board yet. Your changes are kept on this device and will send when it reconnects.":"Lost connection to the board. Trying again. What you see may be out of date.";warn.hidden=false}
+  setInterval(watch,1000);
   function pending(){try{if(outbox().length) return true;return Object.keys(localStorage).some(function(k){return /^tb\.off\..*\.dirty$/.test(k)})}catch(e){return false}}
   function tick(){
     if(!navigator.onLine){was=true;clearTimeout(okT);okT=null;net.className="net";net.textContent="Offline, will sync";net.hidden=false;return}
-    if(!was){net.hidden=true;return}
+    if(!was){if(window.tbSavedAt&&!pending()){net.className="net ok";net.textContent="Saved "+new Date(window.tbSavedAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});net.hidden=false}else net.hidden=true;return}
     if(pending()){net.className="net";net.textContent="Syncing\u2026";net.hidden=false;return}
     if(!okT){net.className="net ok";net.textContent="Synced";net.hidden=false;okT=setTimeout(function(){was=false;okT=null;net.hidden=true},3000)}
   }
@@ -2764,9 +2793,12 @@ Promise.resolve(window.claude&&window.claude.use?window.claude.use("db"):null).t
   /* Fel Sr's saved sections and reminder carry over once */
   var ref=db.doc("boards/fel-sr");
   ref.get().then(function(s){if(s.exists||(s.metadata&&s.metadata.fromCache)) return;return db.doc("felsr/checklist").get().then(function(o){if(o.exists) return ref.set(o.data())})}).catch(function(){}).then(function(){
-    db.collection("people").onSnapshot(function(s){people=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (a.kind==="client")-(b.kind==="client")||String(a.name).localeCompare(String(b.name))});gotP=true;note("");changed()},function(){note("The board stopped updating. Reopen the page.")});
-    db.collection("pins").onSnapshot(function(s){pins={};s.docs.forEach(function(d){pins[d.id]=d.data()});gotL=true;changed()},function(){note("The board stopped updating. Reopen the page.")});
-    db.collection("boards").onSnapshot(function(s){boards={};s.docs.forEach(function(d){boards[d.id]=JSON.parse(JSON.stringify(d.data()))});gotB=true;changed()},function(){note("The board stopped updating. Reopen the page.")});
+    var again=function(n){window.tbLost=window.tbLost||{};window.tbLost[n]=1;setTimeout(subs[n],10000)};
+    var subs={};
+    subs.people=function(){var n="people";db.collection("people").onSnapshot(function(s){if(!(s.metadata&&s.metadata.fromCache)&&window.tbLost) delete window.tbLost[n];people=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (a.kind==="client")-(b.kind==="client")||String(a.name).localeCompare(String(b.name))});gotP=true;note("");changed()},function(){again(n)});};
+    subs.pins=function(){var n="pins";db.collection("pins").onSnapshot(function(s){if(!(s.metadata&&s.metadata.fromCache)&&window.tbLost) delete window.tbLost[n];pins={};s.docs.forEach(function(d){pins[d.id]=d.data()});gotL=true;changed()},function(){again(n)});};
+    subs.boards=function(){var n="boards";db.collection("boards").onSnapshot(function(s){if(!(s.metadata&&s.metadata.fromCache)&&window.tbLost) delete window.tbLost[n];boards={};s.docs.forEach(function(d){boards[d.id]=JSON.parse(JSON.stringify(d.data()))});gotB=true;changed()},function(){again(n)});};
+    subs.people();subs.pins();subs.boards();
   });
 });
 }
